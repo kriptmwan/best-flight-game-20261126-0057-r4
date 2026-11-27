@@ -76,7 +76,7 @@ export const MISSIONS = [
 
 export const SHOTS = {
   cover:   { mission: 'rings', ring: 2, t: 0, cam: 'chase',  dist: 1.0 },
-  rings:   { mission: 'rings', ring: 3, t: 0, cam: 'chase',  dist: 0.55 },
+  rings:   { mission: 'rings', ring: 3, t: 0, cam: 'cockpit', dist: 0.55 },
   storm:   { mission: 'storm', ring: 1, t: 0, cam: 'chase',  dist: 1.0 },
   landing: { mission: 'cargo', ring: 2, t: 0, cam: 'chase',  dist: 1.15 },
 };

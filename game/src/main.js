@@ -84,8 +84,15 @@ function stageShot() {
     flight.heading = 0; flight.pitch = 0.02; flight.bank = 0.08;
     flight.speed = 88; flight.throttle = 0.72;
     if (shotName === 'rings') { flight.z = ring.z + 42; flight.y = ring.y; flight.x = ring.x - 8; }
+    if (shotName === 'rings' && shot.cam === 'cockpit') {
+      // Cockpit standoff: ring radius is 46 m, so at the chase standoff (42 m)
+      // the camera sits inside the ring and only an arc shows. 132 m puts the
+      // whole ring in frame with the valley behind it.
+      flight.z = ring.z + 240 * shot.dist;
+    }
   }
   state = 'flying';
+  cameraMode = shot.cam || 'chase'; // staged shot's own camera: cockpit shots get the canopy frame + CAM COCKPIT HUD label
   time = 12; // frozen clock: deterministic frames
   const rng = mulberry32(seed);
   rainDrops = Array.from({ length: 260 }, () => ({ x: rng() * 1280, y: rng() * 800, s: 0.7 + rng() * 0.6 }));
@@ -229,13 +236,16 @@ function frame(now) {
     }
   });
 
-  // Aircraft.
-  const planeModel = mat4Compose([flight.x, flight.y, flight.z], flight.heading, flight.pitch, -flight.bank);
-  engine.draw(aircraftMesh, planeModel);
-  const propModel = mat4Multiply(planeModel, mat4RotateZ(propAngle));
-  engine.draw(propMesh, propModel, { emissive: true, alpha: 0.9 });
-  engine.draw(propDiscMesh, planeModel, { emissive: true, alpha: 0.28, depthWrite: false });
-  if (flight.gear) engine.draw(gearMesh, planeModel);
+  // Aircraft — hidden in cockpit view: the camera sits inside the fuselage,
+  // so drawing it fills the frame with the interior of its own mesh.
+  if (cameraMode !== 'cockpit') {
+    const planeModel = mat4Compose([flight.x, flight.y, flight.z], flight.heading, flight.pitch, -flight.bank);
+    engine.draw(aircraftMesh, planeModel);
+    const propModel = mat4Multiply(planeModel, mat4RotateZ(propAngle));
+    engine.draw(propMesh, propModel, { emissive: true, alpha: 0.9 });
+    engine.draw(propDiscMesh, planeModel, { emissive: true, alpha: 0.28, depthWrite: false });
+    if (flight.gear) engine.draw(gearMesh, planeModel);
+  }
   // Blob shadow on the ground below.
   const gy = groundHeight(flight.x, flight.z);
   const shadowAlpha = clamp(1 - (flight.y - gy) / 420, 0, 1) * 0.32;
